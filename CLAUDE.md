@@ -1,8 +1,8 @@
-# APPNAME
+# Canvas Club
 
 A multiplayer game on ProGameStore.
 
-- Subdomain: `APPNAME.progamestore.online`
+- Subdomain: `canvas-club.progamestore.online`
 - Dev: `pnpm install && pnpm dev`
 - Build: `pnpm build`
 - Deploy: `wrangler deploy` (Workers, not Pages -- needed for Durable Objects)

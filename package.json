@@ -1,15 +1,24 @@
 {
-  "name": "APPNAME",
+  "name": "canvas-club",
   "private": true,
   "packageManager": "pnpm@10.30.3",
-  "engines": { "node": ">=22" },
-  "pnpm": { "onlyBuiltDependencies": ["esbuild"] },
+  "engines": {
+    "node": ">=22"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "scripts": {
-    "dev": "pnpm --filter @APPNAME/web dev",
-    "build": "pnpm --filter @APPNAME/web build",
-    "preview": "pnpm --filter @APPNAME/web preview",
-    "typecheck": "pnpm --filter @APPNAME/web exec tsc -b",
-    "test": "pnpm --filter @APPNAME/web test",
+    "dev": "pnpm --filter @canvas-club/web dev",
+    "build": "pnpm --filter @canvas-club/web build",
+    "preview": "pnpm --filter @canvas-club/web preview",
+    "typecheck": "pnpm --filter @canvas-club/web exec tsc -b",
+    "test": "pnpm --filter @canvas-club/web test",
     "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.94.0"
   }
 }
