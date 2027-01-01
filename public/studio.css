@@ -28,6 +28,9 @@ button, select {
   border-radius: 8px;
   background: var(--surface-raised);
 }
+/* Let taps activate immediately after a canvas gesture while retaining native
+   click, keyboard, scrolling and pinch-zoom behavior. */
+button, a, input, select { touch-action: manipulation; }
 button { cursor: pointer; padding: 6px 13px; font-weight: 600; }
 button:hover:not(:disabled), select:hover { background: var(--surface-hover); }
 button:disabled { opacity: .45; cursor: default; }

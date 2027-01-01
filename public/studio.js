@@ -2,6 +2,44 @@ import { mountGallery } from './gallery.js';
 import { paintMark, styles } from './paint.js';
 
 const $ = (selector) => document.querySelector(selector);
+// Some mobile browsers omit a click after a canvas gesture even though the
+// following control receives a complete touch pointer sequence. Activate a
+// stationary touch on release, and discard only its matching native click.
+let controlTouch;
+let handledTouch;
+document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return;
+  handledTouch = undefined;
+  const control = event.target.closest('button, a[href]');
+  if (!control || control.disabled) return;
+  controlTouch = { id: event.pointerId, control, x: event.clientX, y: event.clientY, moved: false };
+}, true);
+document.addEventListener('pointermove', (event) => {
+  if (controlTouch?.id === event.pointerId && Math.hypot(event.clientX - controlTouch.x, event.clientY - controlTouch.y) > 10) controlTouch.moved = true;
+}, true);
+document.addEventListener('pointercancel', (event) => {
+  if (controlTouch?.id === event.pointerId) controlTouch = undefined;
+}, true);
+document.addEventListener('pointerup', (event) => {
+  if (controlTouch?.id !== event.pointerId) return;
+  const { control, moved, x, y } = controlTouch;
+  controlTouch = undefined;
+  if (moved || Math.hypot(event.clientX - x, event.clientY - y) > 10 || control.disabled ||
+      !control.contains(document.elementFromPoint(event.clientX, event.clientY))) return;
+  handledTouch = { id: event.pointerId, control, x: event.clientX, y: event.clientY, time: performance.now() };
+  control.click();
+}, true);
+document.addEventListener('click', (event) => {
+  if (!event.isTrusted || !handledTouch || performance.now() - handledTouch.time > 1000) return;
+  const matchingPointer = event.pointerType === 'touch' && event.pointerId === handledTouch.id;
+  const matchingLegacyClick = !event.pointerType && event.detail > 0 &&
+    Math.hypot(event.clientX - handledTouch.x, event.clientY - handledTouch.y) <= 10;
+  if (matchingPointer || matchingLegacyClick) {
+    handledTouch = undefined;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 const paper = $('#paper');
 const context = paper.getContext('2d', { willReadFrequently: true });
 const width = paper.width;
