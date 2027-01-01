@@ -3,7 +3,7 @@ import { artId, json, publishCommunity, readDrawing } from './share.mjs';
 
 const gameOrigin = 'https://canvas-club.progamestore.online';
 const authOrigin = 'https://auth.progamestore.online';
-const contentPolicy = "default-src 'self'; connect-src 'self' https://mcp.progamestore.online; img-src 'self' blob: data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+const contentPolicy = "default-src 'self'; connect-src 'self' https://mcp.progamestore.online; img-src 'self' https://*.progamestore.online blob: data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'";
 
 // The PGS realtime scaffold reserved this class in its first migration.
 export class RoomDO extends DurableObject {}

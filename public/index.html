@@ -12,10 +12,10 @@
 <header class="topbar">
   <a href="https://progamestore.online/" aria-label="ProGameStore">PGS</a>
   <strong>Canvas Club</strong>
-  <a href="https://progamestore.online/community.html">Community</a>
+  <a href="#gallery">Gallery</a>
 </header>
 <main class="workspace">
-  <section class="studio" aria-labelledby="studio-heading">
+  <section class="studio" aria-labelledby="studio-heading" id="studio">
     <div class="headline">
       <div><h1 id="studio-heading">Canvas Club</h1><p id="prompt"></p></div>
       <div class="file-actions"><button id="export" class="secondary" type="button">Save PNG</button><button id="publish" class="primary" type="button">Publish</button></div>
@@ -27,13 +27,30 @@
     <section><h2 id="tools-heading">Brushes</h2><div id="brushes"></div></section>
     <section><h2>Color</h2><div id="palette"></div><label class="picker">Custom color <input type="color" id="color" value="#233d7b"></label></section>
     <section><label class="size" for="size">Brush size <output id="size-value">18</output></label><input id="size" type="range" min="2" max="90" value="18"></section>
-    <section class="feed"><h2>From the community</h2><div id="community" aria-live="polite"></div><a href="https://progamestore.online/community.html?topic=drawing">See all drawings</a></section>
   </aside>
+  <section class="gallery" id="gallery" aria-labelledby="gallery-heading">
+    <div class="gallery-heading">
+      <h2 id="gallery-heading">Community drawings</h2>
+      <div>
+        <a href="#studio">Back to studio</a>
+        <button id="gallery-refresh" type="button">Refresh</button>
+      </div>
+    </div>
+    <p id="gallery-status" role="status">Loading drawings…</p>
+    <ul id="gallery-drawings" class="gallery-grid"></ul>
+    <button id="gallery-more" type="button" hidden>Load more drawings</button>
+  </section>
 </main>
+<dialog id="drawing-viewer" aria-labelledby="drawing-title">
+  <h2 id="drawing-title">Shared drawing</h2>
+  <img id="drawing-image" alt="">
+  <p id="drawing-error" role="status" hidden></p>
+  <form method="dialog"><button autofocus>Close drawing</button></form>
+</dialog>
 <dialog id="post-dialog">
   <form id="post-form">
     <h2>Publish your drawing</h2>
-    <p>Your drawing will appear in the shared ProGameStore feed.</p>
+    <p>Your drawing will appear in the Canvas Club gallery and the shared ProGameStore feed.</p>
     <label>Title<input name="title" maxlength="100" required placeholder="A name for your drawing"></label>
     <p id="post-error" role="alert"></p>
     <div><button id="cancel" type="button">Cancel</button><button class="primary" id="submit-post">Publish drawing</button></div>

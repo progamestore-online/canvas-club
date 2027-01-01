@@ -1,3 +1,5 @@
+import { mountGallery } from './gallery.js';
+
 const $ = (selector) => document.querySelector(selector);
 const paper = $('#paper');
 const context = paper.getContext('2d', { willReadFrequently: true });
@@ -182,6 +184,7 @@ $('#export').onclick = () => {
 };
 
 const dialog = $('#post-dialog');
+const refreshGallery = mountGallery();
 $('#publish').onclick = () => { $('#post-error').textContent = ''; dialog.showModal(); };
 $('#cancel').onclick = () => dialog.close();
 $('#post-form').addEventListener('submit', async (event) => {
@@ -205,51 +208,15 @@ $('#post-form').addEventListener('submit', async (event) => {
     }
     if (!response.ok) throw new Error(result.error ?? 'Could not publish this drawing.');
     dialog.close();
-    $('#status').textContent = result.shared ? 'Published to the PGS community.' : result.queued ? 'Drawing saved. Community publishing will retry automatically.' : 'Published to the local preview.';
+    $('#status').textContent = result.shared ? 'Published to the gallery.' : result.queued ? 'Drawing saved. Community publishing will retry automatically.' : 'Published to the local preview.';
     const link = document.createElement('a');
     link.href = result.url;
     link.textContent = ' Open drawing';
     $('#status').append(link);
-    void loadCommunity();
+    void refreshGallery();
   } catch (error) {
     $('#post-error').textContent = error.message;
   } finally {
     submit.disabled = false;
   }
 });
-
-async function loadCommunity() {
-  const list = $('#community');
-  try {
-    const response = await fetch('https://mcp.progamestore.online/v1/community/posts?topic=drawing');
-    if (!response.ok) throw new Error('Feed unavailable');
-    const { posts } = await response.json();
-    list.replaceChildren();
-    for (const post of posts.slice(0, 3)) {
-      const link = document.createElement('a');
-      const url = new URL(post.url);
-      if (url.origin !== `https://${post.game}.progamestore.online`) continue;
-      link.href = url.href;
-      link.textContent = post.text + ' · ' + post.gameName;
-      list.append(link);
-    }
-    if (!list.childElementCount) list.textContent = 'No drawings yet.';
-  } catch {
-    list.textContent = 'The community feed is unavailable.';
-  }
-}
-void loadCommunity();
-setInterval(() => { if (!document.hidden) void loadCommunity(); }, 15000);
-
-const sharedId = new URL(location.href).searchParams.get('drawing');
-if (sharedId && /^[a-f0-9-]{36}$/.test(sharedId)) {
-  const viewer = document.createElement('dialog');
-  const frame = document.createElement('img');
-  frame.alt = 'Shared Canvas Club drawing';
-  frame.src = '/art/' + sharedId + '.webp';
-  viewer.append(frame);
-  button(viewer, 'Open studio', () => viewer.close());
-  document.body.append(viewer);
-  frame.onerror = () => { viewer.close(); $('#status').textContent = 'This drawing is unavailable.'; };
-  viewer.showModal();
-}

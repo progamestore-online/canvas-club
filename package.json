@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node --check worker.mjs && node --check share.mjs && node --check public/studio.js && node build.mjs",
+    "build": "node --check worker.mjs && node --check share.mjs && node --check public/studio.js && node --check public/gallery.js && node build.mjs",
     "dev": "node dev-config.mjs && wrangler dev --config wrangler.local.json",
     "test": "node --test"
   },
