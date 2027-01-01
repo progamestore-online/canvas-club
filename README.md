@@ -16,7 +16,7 @@ npm run dev
 The loopback preview allows local guest publishing and does not write to the
 public feed. In production, the Worker verifies PGS sign-in before creating
 an artwork. It saves the artwork in its Durable Object, then indexes it in
-Community with the same artwork ID. A retry reuses that ID.
+Community with the same artwork ID. A Durable Object alarm retries interrupted feed delivery automatically.
 
 ## Production
 

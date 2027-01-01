@@ -9,14 +9,39 @@ const contentPolicy = "default-src 'self'; connect-src 'self' https://mcp.progam
 export class RoomDO extends DurableObject {}
 
 export class Drawing extends DurableObject {
-  async save(owner, title, author, image) {
+  async save(id, owner, title, author, image) {
     return this.ctx.storage.transaction(async (transaction) => {
       const previous = await transaction.get('meta');
       if (previous) return previous.owner === owner ? previous : null;
-      const meta = { owner, title, author };
+      const meta = { id, owner, title, author };
       await transaction.put({ meta, image });
       return meta;
     });
+  }
+
+  async broadcast() {
+    const token = this.env.COMMUNITY_PUBLISHER_TOKEN;
+    if (!token) return false;
+    const values = await this.ctx.storage.get(['meta', 'shared', 'attempts']);
+    if (values.get('shared')) return true;
+    const drawing = values.get('meta');
+    if (!drawing) return false;
+    const attempts = (values.get('attempts') ?? 0) + 1;
+    await this.ctx.storage.put('attempts', attempts);
+    await this.ctx.storage.setAlarm(Date.now() + Math.min(900000, 2000 * 2 ** Math.min(9, attempts)));
+    try {
+      const fetcher = (url, options) => fetch(url, { ...options, signal: AbortSignal.timeout(5000) });
+      if (!(await publishCommunity(fetcher, token, drawing))) return false;
+      await this.ctx.storage.put('shared', true);
+      await this.ctx.storage.deleteAlarm();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async alarm() {
+    await this.broadcast();
   }
 
   async fetch() {
@@ -63,12 +88,12 @@ async function publish(request, env, url, local) {
     if (!local && !env.COMMUNITY_PUBLISHER_TOKEN) return json({ error: 'Community publishing is unavailable.' }, 503);
     const image = await readDrawing(request);
     if (!image) return json({ error: 'Export a WebP drawing up to 768 KB.' }, 400);
-    const drawing = await env.DRAWINGS.getByName(id).save(user.id, title, user.name, image);
+    const record = env.DRAWINGS.getByName(id);
+    const drawing = await record.save(id, user.id, title, user.name, image);
     if (!drawing) return json({ error: 'Drawing id is already in use.' }, 409);
-    if (!local && !(await publishCommunity(fetch, env.COMMUNITY_PUBLISHER_TOKEN, { ...drawing, id }))) {
-      return json({ error: 'The Community feed is unavailable. Retry to finish publishing this drawing.' }, 503);
-    }
-    return json({ url: '/?drawing=' + id, shared: !local }, 201);
+    const shared = !local && await record.broadcast();
+    const queued = !local && !shared;
+    return json({ url: '/?drawing=' + id, shared, queued }, queued ? 202 : 201);
   } catch {
     return json({ error: 'Publishing is temporarily unavailable. Try again.' }, 503);
   }

@@ -205,7 +205,7 @@ $('#post-form').addEventListener('submit', async (event) => {
     }
     if (!response.ok) throw new Error(result.error ?? 'Could not publish this drawing.');
     dialog.close();
-    $('#status').textContent = result.shared ? 'Published to the PGS community.' : 'Published to the local preview.';
+    $('#status').textContent = result.shared ? 'Published to the PGS community.' : result.queued ? 'Drawing saved. Community publishing will retry automatically.' : 'Published to the local preview.';
     const link = document.createElement('a');
     link.href = result.url;
     link.textContent = ' Open drawing';
