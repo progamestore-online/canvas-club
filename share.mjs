@@ -6,7 +6,8 @@ export function json(body, status = 200) {
 }
 
 export async function readDrawing(request) {
-  if (request.headers.get('Content-Type') !== 'image/webp') return null;
+  const mime = request.headers.get('Content-Type');
+  if (mime !== 'image/webp' && mime !== 'image/png') return null;
   const reader = request.body?.getReader();
   if (!reader) return null;
   const chunks = [];
@@ -26,8 +27,9 @@ export async function readDrawing(request) {
   let cursor = 0;
   for (const chunk of chunks) { bytes.set(chunk, cursor); cursor += chunk.byteLength; }
   const header = new TextDecoder().decode(bytes.slice(0, 12));
-  if (!header.startsWith('RIFF') || !header.endsWith('WEBP')) return null;
-  return bytes.buffer;
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => bytes[index] === byte);
+  if (mime === 'image/webp' ? !header.startsWith('RIFF') || !header.endsWith('WEBP') : !png) return null;
+  return { buffer: bytes.buffer, mime };
 }
 
 export async function publishCommunity(fetcher, secret, drawing) {

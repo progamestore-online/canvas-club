@@ -1,5 +1,6 @@
 import { mountGallery } from './gallery.js';
 import { paintMark, styles } from './paint.js';
+import { encodeForPublish } from './encode.js';
 
 const $ = (selector) => document.querySelector(selector);
 // Some mobile browsers omit a click after a canvas gesture even though the
@@ -346,10 +347,12 @@ $('#post-form').addEventListener('submit', async (event) => {
   submit.disabled = true;
   $('#post-error').textContent = '';
   try {
-    const image = await new Promise((resolve) => paper.toBlob(resolve, 'image/webp', .84));
-    if (!image) throw new Error('Could not export your drawing.');
+    $('#post-error').textContent = 'Preparing drawing…';
+    const image = await encodeForPublish(paper);
+    if (!image) throw new Error('Could not prepare this drawing. Your draft is safe; please try again.');
     pendingPost ??= crypto.randomUUID();
     const query = new URLSearchParams({ id: pendingPost, title });
+    $('#post-error').textContent = 'Publishing…';
     const response = await fetch('/api/publish?' + query, { method: 'POST', headers: { 'Content-Type': image.type }, body: image });
     const result = await response.json();
     if (response.status === 401 && result.signIn) {
@@ -357,6 +360,7 @@ $('#post-form').addEventListener('submit', async (event) => {
       return;
     }
     if (!response.ok) throw new Error(result.error ?? 'Could not publish this drawing.');
+    pendingPost = undefined;
     dialog.close();
     $('#status').textContent = result.shared ? 'Published to the gallery.' : result.queued ? 'Drawing saved. Community publishing will retry automatically.' : 'Published to the local preview.';
     const link = document.createElement('a');
@@ -410,7 +414,7 @@ function renderSaved() {
   if (!Array.isArray(saved)) saved = [];
   $('#saved-status').hidden = saved.length > 0;
   for (const entry of saved) {
-    if (typeof entry.image !== 'string' || !entry.image.startsWith('data:image/webp;')) continue;
+    if (typeof entry?.image !== 'string' || !/^data:image\/(?:webp|png);base64,/i.test(entry.image)) continue;
     const item = document.createElement('li');
     const card = document.createElement('button');
     card.type = 'button'; card.className = 'gallery-card';

@@ -13,8 +13,8 @@ export class Drawing extends DurableObject {
     return this.ctx.storage.transaction(async (transaction) => {
       const previous = await transaction.get('meta');
       if (previous) return previous.owner === owner ? previous : null;
-      const meta = { id, owner, title, author };
-      await transaction.put({ meta, image });
+      const meta = { id, owner, title, author, mime: image.mime };
+      await transaction.put({ meta, image: image.buffer });
       return meta;
     });
   }
@@ -49,7 +49,7 @@ export class Drawing extends DurableObject {
     if (!data.has('image')) return new Response('Drawing unavailable', { status: 404 });
     return new Response(data.get('image'), {
       headers: {
-        'Content-Type': 'image/webp',
+        'Content-Type': data.get('meta')?.mime ?? 'image/webp',
         'Cache-Control': 'public, max-age=300',
         'X-Content-Type-Options': 'nosniff',
       },
@@ -87,7 +87,7 @@ async function publish(request, env, url, local) {
     }
     if (!local && !env.COMMUNITY_PUBLISHER_TOKEN) return json({ error: 'Community publishing is unavailable.' }, 503);
     const image = await readDrawing(request);
-    if (!image) return json({ error: 'Export a WebP drawing up to 768 KB.' }, 400);
+    if (!image) return json({ error: 'Choose a valid drawing up to 768 KB.' }, 415);
     const record = env.DRAWINGS.getByName(id);
     const drawing = await record.save(id, user.id, title, user.name, image);
     if (!drawing) return json({ error: 'Drawing id is already in use.' }, 409);
