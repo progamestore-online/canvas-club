@@ -1,4 +1,5 @@
 import { mountGallery } from './gallery.js';
+import { paintMark, styles } from './paint.js';
 
 const $ = (selector) => document.querySelector(selector);
 const paper = $('#paper');
@@ -7,14 +8,15 @@ const width = paper.width;
 const height = paper.height;
 const color = $('#color');
 const size = $('#size');
-const paints = { gouache: 'Gouache', wash: 'Watercolor', ink: 'Ink', chalk: 'Chalk', eraser: 'Eraser' };
+const symmetry = $('#symmetry');
 const palette = [
-  ['Cobalt', '#233d7b'], ['Azure', '#4f83bb'], ['Moss', '#54805a'], ['Mint', '#8ec3a5'],
-  ['Ochre', '#d7a452'], ['Peach', '#eea383'], ['Rose', '#ba5270'], ['Charcoal', '#332e32'],
+  ['Ultramarine', '#284881'], ['Lagoon', '#428d99'], ['Cypress', '#4e735d'], ['Celadon', '#91a888'],
+  ['Saffron', '#d1a34c'], ['Terracotta', '#b76146'], ['Mulberry', '#89527a'], ['Night', '#312d46'],
 ];
-const prompts = ['Paint a place from memory', 'Draw light through a window', 'Paint something smaller than your thumb', 'Give today a color'];
+const prompts = ['Weather across a night sky', 'A garden seen through water', 'Rhythms in an old tapestry', 'Light spilling over stone'];
 const draftKey = 'canvas-club-draft-v1';
-let brush = 'gouache';
+const settingsKey = 'canvas-club-studio-v1';
+let brush = styles[0];
 let stroke;
 let hasDrawing = false;
 let restored = false;
@@ -22,6 +24,22 @@ let pendingPost;
 const undo = [];
 const redo = [];
 const maximumHistory = 18;
+
+try {
+  const previous = JSON.parse(localStorage.getItem(settingsKey));
+  if (previous) {
+    brush = styles.find((style) => style.id === previous.style) ?? brush;
+    if (typeof previous.color === 'string' && /^#[\da-f]{6}$/i.test(previous.color)) color.value = previous.color;
+    if (Number.isFinite(previous.size)) size.value = previous.size;
+    if ([1, 2, 4, 6, 8].includes(previous.symmetry)) symmetry.value = previous.symmetry;
+  }
+} catch {
+  // Painting remains available when the browser blocks local storage.
+}
+
+function saveSettings() {
+  try { localStorage.setItem(settingsKey, JSON.stringify(brushSettings())); } catch { /* Local storage is optional. */ }
+}
 
 $('#prompt').textContent = prompts[Math.floor(Date.now() / 86400000) % prompts.length];
 
@@ -34,17 +52,34 @@ function button(parent, label, action) {
   return item;
 }
 
-for (const [key, label] of Object.entries(paints)) {
-  const item = button($('#brushes'), label, () => {
-    brush = key;
+for (const style of styles) {
+  const item = button($('#brushes'), style.name, () => {
+    brush = style;
+    $('#brush-description').textContent = brush.description;
     for (const control of $('#brushes').children) control.setAttribute('aria-pressed', String(control === item));
+    saveSettings();
   });
-  item.setAttribute('aria-pressed', String(key === brush));
+  item.setAttribute('aria-pressed', String(style === brush));
+  const sample = document.createElement('canvas');
+  sample.className = 'brush-preview';
+  sample.width = 108;
+  sample.height = 50;
+  sample.setAttribute('aria-hidden', 'true');
+  const preview = sample.getContext('2d');
+  for (let index = 0; index < 4; index++) {
+    paintMark(preview, {
+      style: style.id, x: 21 + 22 * index, y: 30 - 4 * index,
+      angle: -0.65 + 0.3 * index, size: 26 + index, color: style.color, seed: 671 + index,
+    });
+  }
+  item.prepend(sample);
 }
+$('#brush-description').textContent = brush.description;
 for (const [name, value] of palette) {
   const item = button($('#palette'), '', () => {
     color.value = value;
     updatePalette();
+    saveSettings();
   });
   item.setAttribute('aria-label', name);
   item.dataset.color = value;
@@ -59,11 +94,29 @@ function updatePalette() {
 }
 updatePalette();
 color.addEventListener('input', updatePalette);
+color.addEventListener('change', saveSettings);
+$('#size-value').value = size.value;
 size.addEventListener('input', () => { $('#size-value').value = size.value; });
+size.addEventListener('change', saveSettings);
+symmetry.addEventListener('change', saveSettings);
+
+const paperSurface = document.createElement('canvas');
+paperSurface.width = width;
+paperSurface.height = height;
+const paperFinish = paperSurface.getContext('2d');
+paperFinish.fillStyle = '#f6efdf';
+paperFinish.fillRect(0, 0, width, height);
+const fibers = paperFinish.getImageData(0, 0, width, height);
+for (let pixel = 0; pixel < fibers.data.length; pixel += 4) {
+  const grain = Math.random() * 11 - 6;
+  fibers.data[pixel] += grain;
+  fibers.data[pixel + 1] += grain;
+  fibers.data[pixel + 2] += grain;
+}
+paperFinish.putImageData(fibers, 0, 0);
 
 function blank() {
-  context.fillStyle = '#f9f5eb';
-  context.fillRect(0, 0, width, height);
+  context.drawImage(paperSurface, 0, 0);
 }
 blank();
 
@@ -85,7 +138,7 @@ function update(save = true) {
   $('#publish').disabled = !hasDrawing;
   if (!save || !restored) return;
   try {
-    if (hasDrawing) localStorage.setItem(draftKey, paper.toDataURL('image/webp', .8));
+    if (hasDrawing) localStorage.setItem(draftKey, paper.toDataURL('image/webp', .91));
     else localStorage.removeItem(draftKey);
   } catch {
     $('#status').textContent = 'This browser could not save the draft.';
@@ -112,58 +165,67 @@ function point(event) {
   return {
     x: (event.clientX - bounds.left) * width / bounds.width,
     y: (event.clientY - bounds.top) * height / bounds.height,
-    pressure: event.pointerType === 'pen' ? Math.max(.16, event.pressure) : 1,
+    pressure: event.pointerType === 'pen' ? .78 + .44 * event.pressure : 1,
   };
 }
-function dab(x, y, radius, type, pigment) {
-  if (type === 'wash') {
-    const wash = context.createRadialGradient(x, y, 0, x, y, radius);
-    wash.addColorStop(0, pigment + '30');
-    wash.addColorStop(.75, pigment + '20');
-    wash.addColorStop(1, pigment + '00');
-    context.fillStyle = wash;
-  } else {
-    context.fillStyle = type === 'eraser' ? '#f9f5eb' : type === 'chalk' ? pigment + '50' : pigment;
+function placeMark(settings, position, angle) {
+  const x = position.x - width / 2;
+  const y = position.y - height / 2;
+  const seed = Math.floor(Math.random() * 2147483647);
+  const mark = {
+    style: settings.style, x: position.x, y: position.y, angle,
+    size: settings.size * position.pressure, color: settings.color, seed,
+  };
+  paintMark(context, mark);
+  if (settings.symmetry === 2) {
+    context.save();
+    context.translate(width, 0);
+    context.scale(-1, 1);
+    paintMark(context, mark);
+    context.restore();
   }
-  if (type === 'chalk') {
-    for (let grain = 0; grain < 10; grain++) {
-      const angle = Math.random() * Math.PI * 2;
-      const distance = Math.sqrt(Math.random()) * radius;
-      const grit = radius * (.04 + Math.random() * .1);
-      context.fillRect(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance, grit, grit);
-    }
-  } else {
-    context.beginPath();
-    context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fill();
+  if (settings.symmetry < 4) return;
+  for (let copy = 1; copy < settings.symmetry; copy++) {
+    const rotation = 2 * Math.PI * copy / settings.symmetry;
+    paintMark(context, {
+      ...mark,
+      x: width / 2 + x * Math.cos(rotation) - y * Math.sin(rotation),
+      y: height / 2 + x * Math.sin(rotation) + y * Math.cos(rotation),
+      angle: angle + rotation,
+    });
   }
 }
-function paint(from, to) {
-  const radius = stroke.size * to.pressure / 2;
-  const distance = Math.hypot(to.x - from.x, to.y - from.y);
-  const steps = Math.min(220, Math.max(1, Math.ceil(distance / Math.max(.75, radius * .22))));
+
+function brushSettings() {
+  return { style: brush.id, color: color.value, size: Number(size.value), symmetry: Number(symmetry.value) };
+}
+
+function paintToward(target) {
+  const from = stroke.position;
+  const dx = target.x - from.x;
+  const dy = target.y - from.y;
+  const distance = Math.hypot(dx, dy);
+  const spacing = Math.max(stroke.size * .71, 21);
+  const steps = Math.min(12, Math.floor(distance / spacing));
   for (let step = 1; step <= steps; step++) {
-    const t = step / steps;
-    dab(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, radius, stroke.brush, stroke.color);
+    const part = step * spacing / distance;
+    stroke.position = { x: from.x + dx * part, y: from.y + dy * part, pressure: target.pressure };
+    placeMark(stroke, stroke.position, Math.atan2(dy, dx));
   }
 }
 paper.addEventListener('pointerdown', (event) => {
   if (stroke || event.button !== 0) return;
   remember();
   const position = point(event);
-  stroke = { pointer: event.pointerId, position, brush, size: Number(size.value), color: color.value };
+  stroke = { pointer: event.pointerId, position, ...brushSettings() };
   paper.setPointerCapture(event.pointerId);
-  paint(position, position);
-  if (brush !== 'eraser') hasDrawing = true;
+  placeMark(stroke, position, Math.random() * Math.PI);
+  hasDrawing = true;
 });
 paper.addEventListener('pointermove', (event) => {
   if (stroke?.pointer !== event.pointerId) return;
   const samples = event.getCoalescedEvents?.();
-  for (const sample of samples?.length ? samples : [event]) {
-    const position = point(sample);
-    paint(stroke.position, position);
-    stroke.position = position;
-  }
+  for (const sample of samples?.length ? samples : [event]) paintToward(point(sample));
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   paper.addEventListener(type, (event) => {
@@ -176,6 +238,37 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 $('#undo').onclick = () => { if (undo.length) { redo.push(snapshot()); restore(undo.pop()); pendingPost = undefined; update(); } };
 $('#redo').onclick = () => { if (redo.length) { undo.push(snapshot()); restore(redo.pop()); pendingPost = undefined; update(); } };
 $('#new').onclick = () => { if (hasDrawing) { remember(); blank(); hasDrawing = false; pendingPost = undefined; update(); } };
+$('#compose').onclick = () => {
+  if (stroke) return;
+  remember();
+  blank();
+  const settings = brushSettings();
+  const accents = [settings.color, ...palette.slice(0, 7).map(([, pigment]) => pigment)];
+  const offset = Math.floor(Math.random() * 7);
+  const turning = Math.random() * Math.PI * 2;
+  const radial = settings.symmetry >= 4;
+  const marks = radial ? 22 : 130;
+  for (let index = 0; index < marks; index++) {
+    const progress = index / marks;
+    const angle = turning + progress * (radial ? .65 : 15.5);
+    const radius = 18 + progress * height * .4;
+    const pigment = index % 3 ? settings.color : accents[1 + (offset + Math.floor(progress * 4)) % 7];
+    placeMark({ ...settings, color: pigment, size: settings.size * (.65 + .65 * Math.sin(progress * Math.PI)) }, {
+      x: width / 2 + radius * Math.cos(angle) * (radial ? 1 : 1.27),
+      y: height / 2 + radius * Math.sin(angle), pressure: 1,
+    }, angle + Math.PI * .62);
+  }
+  hasDrawing = true;
+  pendingPost = undefined;
+  update();
+};
+
+document.addEventListener('keydown', (event) => {
+  if ((!event.metaKey && !event.ctrlKey) || event.key.toLowerCase() !== 'z' || stroke ||
+      event.target.matches?.('input, select, textarea, [contenteditable]') || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  (event.shiftKey ? $('#redo') : $('#undo')).click();
+});
 $('#export').onclick = () => {
   const link = document.createElement('a');
   link.download = 'canvas-club.png';

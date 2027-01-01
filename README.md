@@ -1,8 +1,13 @@
 # Canvas Club
 
-A small ProGameStore painting game. Start with the daily prompt or draw freely
-with gouache, watercolor, ink or chalk. Undo, redo, save a PNG, or publish to
-the shared ProGameStore Community feed. Drafts stay on the current device.
+An abstract painting studio on ProGameStore. Paint with textured marks such as
+Van Gogh swirls, palette knife impasto, watercolor blooms, mosaic and gold
+ornament. Arrange marks freely or use mirrored and radial symmetry. Generate a
+study in the current style and develop it with your own marks.
+
+Drafts stay on the current device. Export a PNG or publish to the Canvas Club
+gallery and the shared ProGameStore Community feed. The gallery subscribes to
+drawing posts only.
 
 ## Development
 

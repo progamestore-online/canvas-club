@@ -2,31 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f0e6">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141821">
   <title>Canvas Club · ProGameStore</title>
   <link rel="stylesheet" href="/studio.css">
   <script type="module" src="/studio.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a href="https://progamestore.online/" aria-label="ProGameStore">PGS</a>
-  <strong>Canvas Club</strong>
-  <a href="#gallery">Gallery</a>
+  <div class="topbar-inner">
+    <a class="platform-link" href="https://progamestore.online/" aria-label="ProGameStore">PGS</a>
+    <strong class="wordmark">Canvas Club</strong>
+    <nav aria-label="Canvas Club">
+      <a href="#studio">Studio</a>
+      <a href="#gallery">Gallery</a>
+    </nav>
+  </div>
 </header>
 <main class="workspace">
   <section class="studio" aria-labelledby="studio-heading" id="studio">
     <div class="headline">
-      <div><h1 id="studio-heading">Canvas Club</h1><p id="prompt"></p></div>
-      <div class="file-actions"><button id="export" class="secondary" type="button">Save PNG</button><button id="publish" class="primary" type="button">Publish</button></div>
+      <div>
+        <h1 id="studio-heading">Abstract Studio</h1>
+        <p id="prompt"></p>
+      </div>
+      <div class="file-actions">
+        <button id="export" type="button">Save PNG</button>
+        <button id="publish" class="primary" type="button">Publish</button>
+      </div>
     </div>
-    <div class="canvas-frame"><canvas id="paper" width="820" height="615" aria-label="Drawing canvas"></canvas></div>
-    <div class="under"><div><button id="undo" type="button">Undo</button><button id="redo" type="button">Redo</button><button id="new" type="button">Clear</button></div><p id="status" role="status"></p></div>
+    <div class="canvas-frame"><canvas id="paper" width="820" height="615" aria-label="Painting canvas"></canvas></div>
+    <div class="canvas-toolbar" aria-label="Canvas controls">
+      <div class="history-actions">
+        <button id="undo" type="button" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
+        <button id="redo" type="button" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button>
+        <button id="new" type="button">Clear</button>
+      </div>
+      <button id="compose" class="study-button" type="button">Generate study</button>
+    </div>
+    <p id="status" role="status"></p>
   </section>
   <aside class="tools" aria-labelledby="tools-heading">
-    <section><h2 id="tools-heading">Brushes</h2><div id="brushes"></div></section>
-    <section><h2>Color</h2><div id="palette"></div><label class="picker">Custom color <input type="color" id="color" value="#233d7b"></label></section>
-    <section><label class="size" for="size">Brush size <output id="size-value">18</output></label><input id="size" type="range" min="2" max="90" value="18"></section>
+    <section aria-labelledby="tools-heading">
+      <h2 id="tools-heading">Paint styles</h2>
+      <div id="brushes" role="group" aria-labelledby="tools-heading"></div>
+      <p id="brush-description"></p>
+    </section>
+    <section aria-labelledby="color-heading">
+      <div class="panel-heading">
+        <h2 id="color-heading">Pigment</h2>
+        <label class="picker">Custom <input type="color" id="color" value="#284881"></label>
+      </div>
+      <div id="palette" role="group" aria-labelledby="color-heading"></div>
+    </section>
+    <section aria-labelledby="mark-heading" class="mark-controls">
+      <h2 id="mark-heading">Arrangement</h2>
+      <label class="size" for="size">Mark size <output id="size-value" for="size">52</output></label>
+      <input id="size" type="range" min="26" max="116" value="52">
+      <label class="symmetry" for="symmetry">Symmetry
+        <select id="symmetry">
+          <option value="1">Free placement</option>
+          <option value="2">Mirror</option>
+          <option value="4">4-fold</option>
+          <option value="6">6-fold</option>
+          <option value="8">8-fold</option>
+        </select>
+      </label>
+    </section>
   </aside>
   <section class="gallery" id="gallery" aria-labelledby="gallery-heading">
     <div class="gallery-heading">
