@@ -1,0 +1,93 @@
+import { DurableObject } from 'cloudflare:workers';
+import { artId, json, publishCommunity, readDrawing } from './share.mjs';
+
+const gameOrigin = 'https://canvas-club.progamestore.online';
+const authOrigin = 'https://auth.progamestore.online';
+const contentPolicy = "default-src 'self'; connect-src 'self' https://mcp.progamestore.online; img-src 'self' blob: data:; style-src 'self'; frame-ancestors 'none'; base-uri 'none'";
+
+// The PGS realtime scaffold reserved this class in its first migration.
+export class RoomDO extends DurableObject {}
+
+export class Drawing extends DurableObject {
+  async save(owner, title, author, image) {
+    return this.ctx.storage.transaction(async (transaction) => {
+      const previous = await transaction.get('meta');
+      if (previous) return previous.owner === owner ? previous : null;
+      const meta = { owner, title, author };
+      await transaction.put({ meta, image });
+      return meta;
+    });
+  }
+
+  async fetch() {
+    const data = await this.ctx.storage.get(['image', 'meta']);
+    if (!data.has('image')) return new Response('Drawing unavailable', { status: 404 });
+    return new Response(data.get('image'), {
+      headers: {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=300',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+}
+
+async function identify(request, env, local) {
+  if (local) return { id: 'local-author', name: 'Local artist' };
+  const token = /(?:^|;\s*)pgs_token=([^;]+)/.exec(request.headers.get('Cookie') ?? '')?.[1];
+  if (!token) return null;
+  const response = await env.AUTH.fetch(authOrigin + '/me', {
+    headers: { Cookie: 'pgs_token=' + token },
+    redirect: 'error',
+  });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error('Sign-in service unavailable');
+  const profile = await response.json();
+  return typeof profile.id === 'string' && profile.id?.length
+    ? { id: profile.id, name: typeof profile.name === 'string' ? (profile.name.trim().slice(0, 48) || 'PGS artist') : 'PGS artist' }
+    : null;
+}
+
+async function publish(request, env, url, local) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  if (request.headers.get('Origin') !== url.origin) return json({ error: 'Open Canvas Club directly to publish.' }, 403);
+  const id = url.searchParams.get('id') ?? '';
+  const title = url.searchParams.get('title')?.trim() ?? '';
+  if (!artId.test(id) || !title || title.length > 100) return json({ error: 'Choose a title up to 100 characters.' }, 400);
+  try {
+    const user = await identify(request, env, local);
+    if (!user) {
+      const signIn = authOrigin + '/login?' + new URLSearchParams({ redirect: gameOrigin + '/' });
+      return json({ error: 'Sign in to publish.', signIn }, 401);
+    }
+    if (!local && !env.COMMUNITY_PUBLISHER_TOKEN) return json({ error: 'Community publishing is unavailable.' }, 503);
+    const image = await readDrawing(request);
+    if (!image) return json({ error: 'Export a WebP drawing up to 768 KB.' }, 400);
+    const drawing = await env.DRAWINGS.getByName(id).save(user.id, title, user.name, image);
+    if (!drawing) return json({ error: 'Drawing id is already in use.' }, 409);
+    if (!local && !(await publishCommunity(fetch, env.COMMUNITY_PUBLISHER_TOKEN, { ...drawing, id }))) {
+      return json({ error: 'The Community feed is unavailable. Retry to finish publishing this drawing.' }, 503);
+    }
+    return json({ url: '/?drawing=' + id, shared: !local }, 201);
+  } catch {
+    return json({ error: 'Publishing is temporarily unavailable. Try again.' }, 503);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const local = String(env.DEVELOPMENT) === '1' && ['localhost', '127.0.0.1'].includes(url.hostname);
+    if (url.pathname === '/api/publish') return publish(request, env, url, local);
+    if (url.pathname.startsWith('/art/')) {
+      const id = url.pathname.slice('/art/'.length).replace(/\.webp$/, '');
+      if (!artId.test(id) || request.method !== 'GET') return json({ error: 'Drawing unavailable' }, 404);
+      return env.DRAWINGS.getByName(id).fetch(request);
+    }
+    const response = await env.ASSETS.fetch(request);
+    const headers = new Headers(response.headers);
+    headers.set('Content-Security-Policy', contentPolicy);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    return new Response(response.body, { status: response.status, headers });
+  },
+};

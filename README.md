@@ -1,14 +1,26 @@
-# template-realtime
+# Canvas Club
 
-## Mobile viewport defaults
+A small ProGameStore painting game. Start with the daily prompt or draw freely
+with gouache, watercolor, ink or chalk. Undo, redo, save a PNG, or publish to
+the shared ProGameStore Community feed. Drafts stay on the current device.
 
-The app starts at device width with page zoom restricted by the viewport meta tag
-and `touch-action: pan-x pan-y` in `web/src/index.css`. The root clips horizontal
-page overflow; vertical scrolling and explicit inner scrollers remain available.
-Keep layouts responsive at 320px and put wide tables/carousels in their own scroll
-containers. Maps and game canvases can handle their own gestures.
+## Development
 
-These defaults also apply when launched from the home screen. Browser or accessibility
-settings can override zoom restrictions. For an app that needs browser pinch zoom,
-remove `maximum-scale` and `user-scalable` from `web/index.html` and change the root
-`touch-action` rules to `manipulation`. Keep the app's text-size controls available.
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+The loopback preview allows local guest publishing and does not write to the
+public feed. In production, the Worker verifies PGS sign-in before creating
+an artwork. It saves the artwork in its Durable Object, then indexes it in
+Community with the same artwork ID. A retry reuses that ID.
+
+## Production
+
+The PGS release builds to `web/dist`, then deploys `procanvas-club`. Its
+`COMMUNITY_PUBLISHER_TOKEN` Worker secret must match the Canvas Club entry
+in the platform Community writer configuration. This is a game-scoped feed
+credential, separate from deployment authority.
