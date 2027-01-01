@@ -71,7 +71,8 @@ try {
     brush = styles.find((style) => style.id === previous.style) ?? brush;
     if (typeof previous.color === 'string' && /^#[\da-f]{6}$/i.test(previous.color)) color.value = previous.color;
     if (Number.isFinite(previous.size)) size.value = previous.size;
-    if ([1, 2, 4, 6, 8].includes(previous.symmetry)) symmetry.value = previous.symmetry;
+    const savedSymmetry = String(previous.symmetry);
+    if (['1', '2', 'quad', '4', '6', '8', 'kaleidoscope'].includes(savedSymmetry)) symmetry.value = savedSymmetry;
   }
 } catch {
   // Painting remains available when the browser blocks local storage.
@@ -228,17 +229,53 @@ function placeMark(settings, position, angle) {
       context.restore();
     } else paintMark(context, value);
   };
-  render(mark);
-  if (settings.symmetry === 2) {
+  const renderReflected = (sx, sy) => {
     context.save();
-    context.translate(width, 0);
-    context.scale(-1, 1);
+    context.translate(sx < 0 ? width : 0, sy < 0 ? height : 0);
+    context.scale(sx, sy);
     render(mark);
     context.restore();
+  };
+  render(mark);
+  if (settings.symmetry === '2' || settings.symmetry === 2) {
+    renderReflected(-1, 1);
+    return;
   }
-  if (settings.symmetry < 4) return;
-  for (let copy = 1; copy < settings.symmetry; copy++) {
-    const rotation = 2 * Math.PI * copy / settings.symmetry;
+  if (settings.symmetry === 'quad') {
+    renderReflected(-1, 1);
+    renderReflected(1, -1);
+    renderReflected(-1, -1);
+    return;
+  }
+  if (settings.symmetry === 'kaleidoscope') {
+    for (let copy = 0; copy < 6; copy++) {
+      const rotation = 2 * Math.PI * copy / 6;
+      const cos = Math.cos(rotation);
+      const sin = Math.sin(rotation);
+      if (copy > 0) {
+        render({
+          ...mark,
+          x: width / 2 + x * cos - y * sin,
+          y: height / 2 + x * sin + y * cos,
+          angle: angle + rotation,
+        });
+      }
+      // Mirror across the sector axis for a 6-way dihedral kaleidoscope.
+      const mx = x;
+      const my = -y;
+      context.save();
+      context.translate(width / 2 + mx * cos - my * sin, height / 2 + mx * sin + my * cos);
+      context.rotate(rotation - angle);
+      context.scale(1, -1);
+      render({ ...mark, x: 0, y: 0, angle: 0 });
+      context.restore();
+    }
+    return;
+  }
+  const fold = Number(settings.symmetry);
+  if (!Number.isFinite(fold) || fold < 4) return;
+  for (let copy = 1; copy < fold; copy++) {
+    const rotation = 2 * Math.PI * copy / fold;
     render({
       ...mark,
       x: width / 2 + x * Math.cos(rotation) - y * Math.sin(rotation),
@@ -249,7 +286,7 @@ function placeMark(settings, position, angle) {
 }
 
 function brushSettings() {
-  return { style: brush.id, color: color.value, size: Number(size.value), symmetry: Number(symmetry.value), erasing };
+  return { style: brush.id, color: color.value, size: Number(size.value), symmetry: symmetry.value, erasing };
 }
 
 function paintToward(target) {
@@ -298,7 +335,7 @@ $('#compose').onclick = () => {
   const accents = [settings.color, ...palette.slice(0, 7).map(([, pigment]) => pigment)];
   const offset = Math.floor(Math.random() * 7);
   const turning = Math.random() * Math.PI * 2;
-  const radial = settings.symmetry >= 4;
+  const radial = settings.symmetry === 'kaleidoscope' || Number(settings.symmetry) >= 4;
   const marks = radial ? 22 : 130;
   for (let index = 0; index < marks; index++) {
     const progress = index / marks;

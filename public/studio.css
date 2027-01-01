@@ -139,7 +139,8 @@ h1 { font: clamp(38px, 5.1vw, 67px)/.96 Georgia, serif; letter-spacing: -.04em; 
   text-align: center;
   font-size: 12px;
   line-height: 1.18;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 #brushes [aria-pressed=true] { border-color: var(--accent); background: #3e352d; color: #ffeacb; }
 .brush-preview {
@@ -309,5 +310,5 @@ body.paint-active { overflow: hidden; }
 #status { position: absolute; top: calc(55px + env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); max-width: 280px; padding: 6px; background: var(--surface); border-radius: 6px; }
 .gallery { margin: 0; border: 0; padding: calc(70px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1100px; margin-inline: auto; }
 .gallery h3 { margin: 24px 0 8px; }
-@media (max-width: 345px) { .primary-toolbar { gap: 0; padding: 2px; } .primary-toolbar button { min-width: 44px; } }
+@media (max-width: 345px) { .primary-toolbar { gap: 0; padding: 2px; } .primary-toolbar button { min-width: 44px; } #brushes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-height: 500px) { .tools { max-height: calc(100% - 135px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }
