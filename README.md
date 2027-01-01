@@ -1,8 +1,10 @@
 # Canvas Club
 
-An abstract painting studio on ProGameStore. Paint with textured marks such as
-Van Gogh swirls, palette knife impasto, watercolor blooms, mosaic and gold
-ornament. Arrange marks freely or use mirrored and radial symmetry. Generate a
+An abstract painting studio on ProGameStore. Paint with 14 textured mark styles including
+Van Gogh swirls, palette knife impasto, watercolor blooms, mosaic, gold
+ornament, sumi-e ink, linocut, charcoal, stained glass, pastel chalk and
+action splatter. Arrange marks freely or use mirrored, quad-mirror, radial
+and kaleidoscope symmetry. Generate a
 study in the current style and develop it with your own marks.
 
 Drafts stay on the current device. Export a PNG or publish to the Canvas Club
