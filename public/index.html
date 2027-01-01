@@ -42,9 +42,17 @@
 </main>
 <dialog id="drawing-viewer" aria-labelledby="drawing-title">
   <h2 id="drawing-title">Shared drawing</h2>
+  <p id="drawing-credit" class="gallery-credit" hidden></p>
   <img id="drawing-image" alt="">
   <p id="drawing-error" role="status" hidden></p>
+  <button id="drawing-retry" type="button" hidden>Retry drawing</button>
   <form method="dialog"><button autofocus>Close drawing</button></form>
+  <section id="drawing-related" hidden aria-labelledby="related-heading">
+    <h3 id="related-heading">More drawings</h3>
+    <p id="related-status" role="status"></p><ul id="related-drawings" class="gallery-grid"></ul>
+    <button id="related-more" type="button" hidden>Load more drawings</button>
+    <button id="related-retry" type="button" hidden>Retry related drawings</button>
+  </section>
 </dialog>
 <dialog id="post-dialog">
   <form id="post-form">

@@ -77,7 +77,7 @@ test('touch stroke followed by toolbar taps activates each action once', { skip:
         assert.equal(await page.locator('#saved-drawings .gallery-card').count(), 1);
         await page.locator('#saved-drawings .gallery-card').tap();
         assert.equal(await page.locator('#drawing-viewer').evaluate(el => el.open), true);
-        await page.locator('#drawing-viewer button').tap();
+        await page.locator('#drawing-viewer form button').tap();
         await page.goBack();
         assert.equal(await page.locator('#studio').isVisible(), true);
         await page.locator('#redo').click();

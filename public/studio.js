@@ -418,6 +418,9 @@ function renderSaved() {
     const label = document.createElement('strong'); label.textContent = 'Saved canvas';
     card.append(image, label);
     card.addEventListener('click', () => {
+      $('#drawing-credit').hidden = true;
+      $('#drawing-related').hidden = true;
+      $('#drawing-retry').hidden = true;
       $('#drawing-title').textContent = 'Saved canvas';
       $('#drawing-image').alt = 'Saved canvas';
       $('#drawing-image').hidden = false;
