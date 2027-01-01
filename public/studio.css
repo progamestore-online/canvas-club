@@ -271,3 +271,33 @@ dialog form div { display: flex; justify-content: end; gap: 8px; }
   .canvas-toolbar { align-items: flex-start; }
   #brushes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The studio occupies the viewport; controls float above the aspect-fit paper. */
+html, body { min-height: 100%; }
+body.paint-active { overflow: hidden; }
+.topbar { position: fixed; z-index: 5; inset: 0 0 auto; padding-top: env(safe-area-inset-top); background: #141821ed; }
+.topbar-inner { min-height: 52px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+.topbar nav a { min-width: 44px; font-size: 23px; border-radius: 8px; }
+.topbar nav a[aria-current="page"] { color: var(--accent); background: var(--surface-raised); }
+.workspace { display: block; max-width: none; padding: 0; }
+.studio { position: relative; height: 100vh; height: 100svh; height: 100dvh; overflow: hidden; }
+.canvas-frame { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+#paper { width: min(100vw, 133.333vh); width: min(100vw, 133.333dvh); height: auto; max-width: none; }
+.primary-toolbar { position: absolute; z-index: 3; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #1f2531ed; box-shadow: 0 5px 20px #0007; }
+.primary-toolbar button { min-width: 44px; padding: 0; font-size: 22px; background: transparent; border-color: transparent; }
+.primary-toolbar button[aria-expanded="true"], .primary-toolbar button[aria-pressed="true"] { color: var(--accent); background: var(--surface-hover); }
+.tools { position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); bottom: calc(68px + env(safe-area-inset-bottom)); width: min(360px, calc(100% - 20px)); max-height: calc(100% - 135px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; box-shadow: 0 8px 25px #0009; }
+.tools:has(section:not([hidden])) { display: block; }
+.tools:has(section:not([hidden])) section { display: block; }
+.tools:not(:has(section:not([hidden]))) { display: none; }
+.tools section { padding: 12px; }
+#brushes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.brush-preview { height: 26px; }
+#brush-description { min-height: 0; }
+#palette { grid-template-columns: repeat(4, 1fr); }
+.action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#status { position: absolute; top: calc(55px + env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); max-width: 280px; padding: 6px; background: var(--surface); border-radius: 6px; }
+.gallery { margin: 0; border: 0; padding: calc(70px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); max-width: 1100px; margin-inline: auto; }
+.gallery h3 { margin: 24px 0 8px; }
+@media (max-width: 345px) { .primary-toolbar { gap: 0; padding: 2px; } .primary-toolbar button { min-width: 44px; } }
+@media (max-height: 500px) { .tools { max-height: calc(100% - 135px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); } }

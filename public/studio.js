@@ -17,6 +17,7 @@ const prompts = ['Weather across a night sky', 'A garden seen through water', 'R
 const draftKey = 'canvas-club-draft-v1';
 const settingsKey = 'canvas-club-studio-v1';
 let brush = styles[0];
+let erasing = false;
 let stroke;
 let hasDrawing = false;
 let restored = false;
@@ -55,6 +56,8 @@ function button(parent, label, action) {
 for (const style of styles) {
   const item = button($('#brushes'), style.name, () => {
     brush = style;
+    erasing = false;
+    $('#eraser').setAttribute('aria-pressed', 'false');
     $('#brush-description').textContent = brush.description;
     for (const control of $('#brushes').children) control.setAttribute('aria-pressed', String(control === item));
     saveSettings();
@@ -176,18 +179,28 @@ function placeMark(settings, position, angle) {
     style: settings.style, x: position.x, y: position.y, angle,
     size: settings.size * position.pressure, color: settings.color, seed,
   };
-  paintMark(context, mark);
+  const render = (value) => {
+    if (settings.erasing) {
+      context.save();
+      context.beginPath();
+      context.arc(value.x, value.y, value.size / 2, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(paperSurface, 0, 0);
+      context.restore();
+    } else paintMark(context, value);
+  };
+  render(mark);
   if (settings.symmetry === 2) {
     context.save();
     context.translate(width, 0);
     context.scale(-1, 1);
-    paintMark(context, mark);
+    render(mark);
     context.restore();
   }
   if (settings.symmetry < 4) return;
   for (let copy = 1; copy < settings.symmetry; copy++) {
     const rotation = 2 * Math.PI * copy / settings.symmetry;
-    paintMark(context, {
+    render({
       ...mark,
       x: width / 2 + x * Math.cos(rotation) - y * Math.sin(rotation),
       y: height / 2 + x * Math.sin(rotation) + y * Math.cos(rotation),
@@ -197,7 +210,7 @@ function placeMark(settings, position, angle) {
 }
 
 function brushSettings() {
-  return { style: brush.id, color: color.value, size: Number(size.value), symmetry: Number(symmetry.value) };
+  return { style: brush.id, color: color.value, size: Number(size.value), symmetry: Number(symmetry.value), erasing };
 }
 
 function paintToward(target) {
@@ -242,7 +255,7 @@ $('#compose').onclick = () => {
   if (stroke) return;
   remember();
   blank();
-  const settings = brushSettings();
+  const settings = { ...brushSettings(), erasing: false };
   const accents = [settings.color, ...palette.slice(0, 7).map(([, pigment]) => pigment)];
   const offset = Math.floor(Math.random() * 7);
   const turning = Math.random() * Math.PI * 2;
@@ -273,6 +286,12 @@ $('#export').onclick = () => {
   const link = document.createElement('a');
   link.download = 'canvas-club.png';
   link.href = paper.toDataURL('image/png');
+  try {
+    const saved = JSON.parse(localStorage.getItem('canvas-club-saved-v1') || '[]');
+    saved.unshift({ image: paper.toDataURL('image/webp', .75), date: new Date().toISOString() });
+    localStorage.setItem('canvas-club-saved-v1', JSON.stringify(saved.slice(0, 12)));
+    renderSaved();
+  } catch { $('#status').textContent = 'PNG downloaded; device gallery storage is unavailable or full.'; }
   link.click();
 };
 
@@ -313,3 +332,62 @@ $('#post-form').addEventListener('submit', async (event) => {
     submit.disabled = false;
   }
 });
+
+const panelButtons = [...document.querySelectorAll('[data-panel]')];
+function closePanels(except) {
+  for (const control of panelButtons) {
+    const open = control.dataset.panel === except;
+    document.getElementById(control.dataset.panel).hidden = !open;
+    control.setAttribute('aria-expanded', String(open));
+  }
+}
+for (const control of panelButtons) control.addEventListener('click', () => {
+  closePanels(control.getAttribute('aria-expanded') === 'true' ? undefined : control.dataset.panel);
+});
+$('#eraser').addEventListener('click', () => {
+  erasing = !erasing;
+  $('#eraser').setAttribute('aria-pressed', String(erasing));
+  closePanels();
+});
+paper.addEventListener('pointerdown', () => closePanels());
+function selectView() {
+  const gallery = location.hash === '#gallery';
+  $('#studio').hidden = gallery;
+  $('#gallery').hidden = !gallery;
+  document.body.classList.toggle('paint-active', !gallery);
+  for (const link of document.querySelectorAll('.topbar nav a')) {
+    if (link.hash === (gallery ? '#gallery' : '#studio')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  closePanels();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', selectView);
+selectView();
+function renderSaved() {
+  const list = $('#saved-drawings');
+  list.replaceChildren();
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem('canvas-club-saved-v1') || '[]'); } catch { /* Storage is optional. */ }
+  if (!Array.isArray(saved)) saved = [];
+  $('#saved-status').hidden = saved.length > 0;
+  for (const entry of saved) {
+    if (typeof entry.image !== 'string' || !entry.image.startsWith('data:image/webp;')) continue;
+    const item = document.createElement('li');
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'gallery-card';
+    const image = document.createElement('img'); image.src = entry.image; image.alt = '';
+    const label = document.createElement('strong'); label.textContent = 'Saved canvas';
+    card.append(image, label);
+    card.addEventListener('click', () => {
+      $('#drawing-title').textContent = 'Saved canvas';
+      $('#drawing-image').alt = 'Saved canvas';
+      $('#drawing-image').hidden = false;
+      $('#drawing-error').hidden = true;
+      $('#drawing-image').src = entry.image;
+      $('#drawing-viewer').showModal();
+    });
+    item.append(card); list.append(item);
+  }
+}
+renderSaved();
