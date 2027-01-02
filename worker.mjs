@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { artistRecord, makeArtistName } from './artist-name.mjs';
 import { artId, json, publishCommunity, readDrawing } from './share.mjs';
 
 const gameOrigin = 'https://canvas-club.progamestore.online';
@@ -9,11 +10,22 @@ const contentPolicy = "default-src 'self'; connect-src 'self' https://mcp.progam
 export class RoomDO extends DurableObject {}
 
 export class Drawing extends DurableObject {
-  async save(id, owner, title, author, image) {
+  // Keeps one made-up name per artist. Called on the artist's own record, not on a drawing.
+  async artistName() {
+    return this.ctx.storage.transaction(async (transaction) => {
+      const previous = await transaction.get('artistName');
+      if (previous) return previous;
+      const name = makeArtistName();
+      await transaction.put('artistName', name);
+      return name;
+    });
+  }
+
+  async save(id, owner, title, artist, image) {
     return this.ctx.storage.transaction(async (transaction) => {
       const previous = await transaction.get('meta');
       if (previous) return previous.owner === owner ? previous : null;
-      const meta = { id, owner, title, author, mime: image.mime };
+      const meta = { id, owner, title, artist, mime: image.mime };
       await transaction.put({ meta, image: image.buffer });
       return meta;
     });
@@ -58,7 +70,7 @@ export class Drawing extends DurableObject {
 }
 
 async function identify(request, env, local) {
-  if (local) return { id: 'local-author', name: 'Local artist' };
+  if (local) return { id: 'local-author' };
   const token = /(?:^|;\s*)pgs_token=([^;]+)/.exec(request.headers.get('Cookie') ?? '')?.[1];
   if (!token) return null;
   const response = await env.AUTH.fetch(authOrigin + '/me', {
@@ -67,9 +79,10 @@ async function identify(request, env, local) {
   });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw new Error('Sign-in service unavailable');
+  // Only the account id is read. The sign-in name and picture stay out of the game.
   const profile = await response.json();
   return typeof profile.id === 'string' && profile.id?.length
-    ? { id: profile.id, name: typeof profile.name === 'string' ? (profile.name.trim().slice(0, 48) || 'PGS artist') : 'PGS artist' }
+    ? { id: profile.id }
     : null;
 }
 
@@ -89,7 +102,8 @@ async function publish(request, env, url, local) {
     const image = await readDrawing(request);
     if (!image) return json({ error: 'Choose a valid drawing up to 768 KB.' }, 415);
     const record = env.DRAWINGS.getByName(id);
-    const drawing = await record.save(id, user.id, title, user.name, image);
+    const artist = await env.DRAWINGS.getByName(artistRecord(user.id)).artistName();
+    const drawing = await record.save(id, user.id, title, artist, image);
     if (!drawing) return json({ error: 'Drawing id is already in use.' }, 409);
     const shared = !local && await record.broadcast();
     const queued = !local && !shared;

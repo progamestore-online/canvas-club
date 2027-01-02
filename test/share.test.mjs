@@ -6,10 +6,10 @@ test('publishes a drawing to Community with stable source and media links', asyn
   let call;
   const id = '018789ab-cdef-4123-a567-123456789abc';
   const fetcher = async (url, options) => { call = { url, options }; return new Response(null, { status: 201 }); };
-  assert.equal(await publishCommunity(fetcher, 'test-secret', { id, title:'City rain', author:'Artist' }), true);
+  assert.equal(await publishCommunity(fetcher, 'test-secret', { id, title:'City rain', artist:'Sunny Otter' }), true);
   assert.match(call.url, /community\/posts\?game=canvas-club$/);
   assert.deepEqual(JSON.parse(call.options.body), {
-    sourceId:id, topic:'drawing', text:'City rain', author:'Artist', path:'/?drawing='+id, previewPath:'/art/'+id+'.webp',
+    sourceId:id, topic:'drawing', text:'City rain', author:'Sunny Otter', path:'/?drawing='+id, previewPath:'/art/'+id+'.webp',
   });
 });
 

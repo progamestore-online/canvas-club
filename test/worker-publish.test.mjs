@@ -20,7 +20,8 @@ function setup(initial = {}) {
     async transaction(fn) { return fn(this); },
   };
   const drawing = new Drawing({ storage }, {});
-  const env = { DEVELOPMENT: '1', DRAWINGS: { getByName(name) { assert.equal(name, id); return drawing; } } };
+  const artist = { async artistName() { return 'Sunny Otter'; } };
+  const env = { DEVELOPMENT: '1', DRAWINGS: { getByName(name) { if (name.startsWith('artist:')) return artist; assert.equal(name, id); return drawing; } } };
   return { env, entries };
 }
 test('legacy WebP and new PNG are served with their actual types at the canonical URL', async () => {

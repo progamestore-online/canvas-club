@@ -1,3 +1,5 @@
+import { UNNAMED } from './artist-name.mjs';
+
 const MAX_ART = 768 * 1024;
 export const artId = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/;
 
@@ -112,7 +114,7 @@ export async function publishCommunity(fetcher, secret, drawing) {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      sourceId: drawing.id, topic: 'drawing', text: drawing.title, author: drawing.author,
+      sourceId: drawing.id, topic: 'drawing', text: drawing.title, author: drawing.artist ?? UNNAMED,
       path, previewPath,
     }),
     redirect: 'error',
