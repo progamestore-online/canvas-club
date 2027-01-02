@@ -13,7 +13,15 @@ export function verifiedURL(post) {
   } catch { return; }
 }
 
-function drawingPost(post) {
+// Posts from before this time carry the name from an artist's sign-in. Never show it.
+const madeUpNamesSince = '2027-01-02T12:00:00.000Z';
+
+function shownAuthor(post) {
+  if (post.game === 'canvas-club' && !(post.postedAt >= madeUpNamesSince)) return '';
+  return typeof post.author === 'string' ? post.author : '';
+}
+
+export function drawingPost(post) {
   if (!post || post.topic !== 'drawing' || !Number.isSafeInteger(post.id) ||
       typeof post.game !== 'string' || typeof post.text !== 'string') return;
   const url = verifiedURL(post);
@@ -24,8 +32,8 @@ function drawingPost(post) {
         preview.pathname === `/art/${post.sourceId}.webp` && !preview.search && !preview.hash) image = preview.href;
   } catch { /* A preview is optional. */ }
   return { id: post.id, sourceId: post.sourceId, title: post.text,
-    author: typeof post.author === 'string' ? post.author : '',
-    credit: [post.author, post.gameName].filter(name => typeof name === 'string' && name).join(' · '), url, image };
+    author: shownAuthor(post),
+    credit: [shownAuthor(post), post.gameName].filter(name => typeof name === 'string' && name).join(' · '), url, image };
 }
 
 export async function pageFeed({ before, game = false } = {}) {
